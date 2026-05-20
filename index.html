@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Проверка ДЗ</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            background: white;
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            max-width: 400px;
+            width: 100%;
+        }
+        h1 {
+            font-size: 1.5rem;
+            margin-top: 0;
+            text-align: center;
+            color: #111827;
+            margin-bottom: 24px;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #374151;
+            font-size: 0.95rem;
+        }
+        select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            background-color: #f9fafb;
+            font-size: 1rem;
+            margin-bottom: 8px;
+            outline: none;
+        }
+        select:focus {
+            border-color: #3b82f6;
+        }
+        .btn-upload {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            padding: 12px;
+            background-color: #3b82f6;
+            color: white;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 16px;
+            margin-top: 16px;
+            box-sizing: border-box;
+            text-align: center;
+            transition: background-color 0.2s;
+        }
+        .btn-upload:active { background-color: #2563eb; }
+        input[type="file"] { display: none; }
+        .preview {
+            width: 100%;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            display: none;
+        }
+        .btn-check {
+            width: 100%;
+            padding: 12px;
+            background-color: #10b981;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: none;
+            transition: background-color 0.2s;
+        }
+        .btn-check:disabled { background-color: #9ca3af; cursor: not-allowed; }
+        
+        /* Кнопка для показа задания */
+        .btn-show-task {
+            width: 100%;
+            padding: 12px;
+            background-color: #f59e0b; /* Оранжевая кнопка */
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: none;
+            margin-top: 16px;
+            transition: background-color 0.2s;
+        }
+        .btn-show-task:active { background-color: #d97706; }
+
+        .loader {
+            text-align: center;
+            color: #6b7280;
+            font-weight: 500;
+            display: none;
+            margin-top: 16px;
+        }
+        .result, .task-box {
+            margin-top: 24px;
+            padding: 16px;
+            border-radius: 8px;
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            display: none;
+            white-space: pre-wrap;
+            line-height: 1.5;
+        }
+        .task-box {
+            background-color: #fffbeb; /* Слегка желтоватый фон для задания */
+            border-color: #fde68a;
+        }
+        hr {
+            border: 0;
+            height: 1px;
+            background: #e5e7eb;
+            margin: 24px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Настройка проверки</h1>
+
+    <div class="form-group">
+        <label for="subjectSelect">Предмет:</label>
+        <select id="subjectSelect">
+            <option value="russian">Русский язык</option>
+            <option value="math">Математика</option>
+        </select>
+    </div>
+
+    <div class="form-group" id="mathProgramGroup" style="display: none;">
+        <label for="programSelect">Учебная программа:</label>
+        <select id="programSelect">
+            <option value="moro">Школа России (Моро)</option>
+            <option value="peterson">Перспектива (Петерсон)</option>
+        </select>
+    </div>
+
+    <hr>
+
+    <label class="btn-upload">
+        Сфотографировать тетрадь
+        <input type="file" id="fileInput" accept="image/*">
+    </label>
+
+    <img id="imagePreview" class="preview" alt="Предпросмотр">
+
+    <button id="checkButton" class="btn-check">Проверить задание</button>
+
+    <div id="loader" class="loader">Изучаем тетрадь... ⏳</div>
+
+    <div id="resultBox" class="result"></div>
+    
+    <button id="showTaskBtn" class="btn-show-task">Показать похожее задание для отработки</button>
+    <div id="taskBox" class="task-box"></div>
+</div>
+
+<script>
+    const API_KEY = 'AIzaSyAIhtfOt5qg32GZHeJZxlUyJiuZ1BdC64A'; 
+    
+    const subjectSelect = document.getElementById('subjectSelect');
+    const mathProgramGroup = document.getElementById('mathProgramGroup');
+    const programSelect = document.getElementById('programSelect');
+    const fileInput = document.getElementById('fileInput');
+    const imagePreview = document.getElementById('imagePreview');
+    const checkButton = document.getElementById('checkButton');
+    const loader = document.getElementById('loader');
+    const resultBox = document.getElementById('resultBox');
+    const showTaskBtn = document.getElementById('showTaskBtn');
+    const taskBox = document.getElementById('taskBox');
+
+    let base64Image = '';
+    let hiddenTaskText = '';
+
+    subjectSelect.addEventListener('change', function(e) {
+        if (e.target.value === 'math') {
+            mathProgramGroup.style.display = 'block';
+        } else {
+            mathProgramGroup.style.display = 'none';
+        }
+    });
+
+    fileInput.addEventListener('change', function(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                base64Image = e.target.result.split(',')[1];
+                imagePreview.src = e.target.result;
+                imagePreview.style.display = 'block';
+                checkButton.style.display = 'block';
+                
+                // Прячем прошлые результаты
+                resultBox.style.display = 'none';
+                showTaskBtn.style.display = 'none';
+                taskBox.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    showTaskBtn.addEventListener('click', function() {
+        taskBox.innerText = hiddenTaskText;
+        taskBox.style.display = 'block';
+        showTaskBtn.style.display = 'none'; // Скрываем кнопку после нажатия
+    });
+
+    checkButton.addEventListener('click', async function() {
+        if (!base64Image) return;
+
+        checkButton.disabled = true;
+        loader.style.display = 'block';
+        resultBox.style.display = 'none';
+        showTaskBtn.style.display = 'none';
+        taskBox.style.display = 'none';
+
+        let systemPrompt = '';
+        const selectedSubject = subjectSelect.value;
+        const selectedProgram = programSelect.value;
+
+        // Добавлено жесткое требование к разделителю ---РАЗДЕЛИТЕЛЬ--- и форматированию
+        if (selectedSubject === 'russian') {
+            systemPrompt = `
+            Твоя роль: Ты — опытный учитель начальных классов. Твоя цель — помочь уставшему родителю проверить домашнее задание.
+            Твои действия:
+            1. Найди орфографические, пунктуационные и грамматические ошибки.
+            Формат ответа строго такой:
+            СТАТУС: [🟢 ВСЁ ВЕРНО / 🔴 НАЙДЕНЫ ОШИБКИ].
+            ШПАРГАЛКА ДЛЯ РОДИТЕЛЯ: [Инструкция, как навести ребенка на мысль].
+            ---РАЗДЕЛИТЕЛЬ---
+            [Сгенерируй ОДНО аналогичное задание. Обязательно используй переносы строк и списки, чтобы текст читался легко и не сливался в кашу.]`;
+        } else if (selectedSubject === 'math' && selectedProgram === 'moro') {
+            systemPrompt = `
+            Твоя роль: Ты — учитель начальных классов (Школа России, Моро).
+            Твои действия:
+            1. Проверь арифметику, порядок действий и оформление.
+            Формат ответа строго такой:
+            СТАТУС: [🟢 ВСЁ ВЕРНО / 🔴 НАЙДЕНЫ ОШИБКИ].
+            ШПАРГАЛКА ДЛЯ РОДИТЕЛЯ: [Не давай прямой ответ, наведи на мысль].
+            ---РАЗДЕЛИТЕЛЬ---
+            [Сгенерируй похожие примеры для отработки. Обязательно пиши каждый пример с новой строки, используй списки для читабельности, не делай кашу из текста.]`;
+        } else if (selectedSubject === 'math' && selectedProgram === 'peterson') {
+            systemPrompt = `
+            Твоя роль: Ты — учитель математики по программе Петерсон.
+            Твои действия:
+            1. Обрати внимание на логику, схемы и алгоритмы.
+            Формат ответа строго такой:
+            СТАТУС: [🟢 ВСЁ ВЕРНО / 🔴 НАЙДЕНЫ ОШИБКИ].
+            ШПАРГАЛКА ДЛЯ РОДИТЕЛЯ: [Программа Петерсон требует догадки. Дай наводящий вопрос].
+            ---РАЗДЕЛИТЕЛЬ---
+            [Сгенерируй ОДНУ похожую логическую задачу. Обязательно используй абзацы, переносы строк и списки. Текст должен быть структурированным и легко читаемым.]`;
+        }
+
+        const requestBody = {
+            contents: [{
+                parts: [
+                    { text: systemPrompt },
+                    { inline_data: { mime_type: "image/jpeg", data: base64Image } }
+                ]
+            }]
+        };
+
+        try {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${API_KEY}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(requestBody)
+            });
+
+            const data = await response.json();
+            
+            if (data.error) {
+                resultBox.innerText = "Ошибка API: " + data.error.message;
+                resultBox.style.display = 'block';
+            } else {
+                const fullText = data.candidates[0].content.parts[0].text;
+                
+                // Разрезаем ответ по нашему секретному слову
+                const parts = fullText.split('---РАЗДЕЛИТЕЛЬ---');
+                
+                resultBox.innerText = parts[0].trim();
+                resultBox.style.display = 'block';
+                
+                // Если вторая часть (задание) сгенерировалась, сохраняем ее и показываем кнопку
+                if (parts.length > 1 && parts[1].trim() !== '') {
+                    hiddenTaskText = parts[1].trim();
+                    showTaskBtn.style.display = 'block';
+                }
+            }
+        } catch (error) {
+            resultBox.innerText = "Произошла ошибка сети. Проверьте интернет.";
+            resultBox.style.display = 'block';
+        } finally {
+            checkButton.disabled = false;
+            loader.style.display = 'none';
+        }
+    });
+</script>
+
+</body>
+</html>
